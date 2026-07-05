@@ -9,19 +9,9 @@
 ![Status](https://img.shields.io/badge/status-prototype-orange?style=for-the-badge)
 ![No Backend](https://img.shields.io/badge/backend-none%20%E2%80%94%20fully%20client--side-black?style=for-the-badge)
 
-**[🔗 Live Demo](#)** &nbsp;·&nbsp; **[📖 Read the case study](#)** &nbsp;·&nbsp; **[🐛 Report an issue](../../issues)**
+**[🔗 Live Demo](https://ziddz.github.io/spotify-dpdp-modified/)** &nbsp;·&nbsp; **[📖 Read the case study](#)** &nbsp;·&nbsp; **[🐛 Report an issue](../../issues)**
 
 </div>
-
-<br/>
-
-## 🎥 Demo
-
-![Privacy Center walkthrough](docs/demo.gif)
-
-> **Note:** replace `docs/demo.gif` above with your own recording — see [Adding your own demo GIF](#-adding-your-own-demo-gif) below. Until then, this line will just show a broken image icon, which is fine to leave out if you skip recording one.
-
-<br/>
 
 ## 📋 Table of Contents
 
@@ -29,8 +19,6 @@
 - [What's inside](#-whats-inside)
 - [Try it yourself](#-try-it-yourself)
 - [Tech stack](#-tech-stack)
-- [Project structure](#-project-structure)
-- [Adding your own demo GIF](#-adding-your-own-demo-gif)
 - [Disclaimer](#-disclaimer)
 
 <br/>
@@ -60,13 +48,13 @@ This prototype reimagines Spotify's Settings as a single **Privacy Center** that
 **Option 1 — Live link (recommended)**
 Once GitHub Pages is enabled for this repo, it'll be live at:
 ```
-https://<your-username>.github.io/<repo-name>/
+https://ziddz.github.io/spotify-dpdp-modified/
 ```
 
 **Option 2 — Run locally**
 ```bash
-git clone https://github.com/<your-username>/<repo-name>.git
-cd <repo-name>
+git clone https://github.com/Ziddz/spotify-dpdp-modified.git
+cd spotify-dpdp-modified
 open index.html   # macOS
 # or just double-click index.html in Finder/Explorer
 ```
@@ -80,34 +68,6 @@ No build step, no dependencies, no server required — it's a single static HTML
 - **HTML5 + CSS3** — hand-built layout, no framework
 - **Vanilla JavaScript** — view routing, modal logic, and state, all dependency-free
 - Zero backend, zero build tools — open the file and it works
-
-<br/>
-
-## 📁 Project structure
-
-```
-.
-├── index.html      # the entire prototype — UI, styles, and logic
-├── README.md       # you are here
-└── docs/
-    └── demo.gif    # optional walkthrough recording (add your own)
-```
-
-<br/>
-
-## 🎬 Adding your own demo GIF
-
-A quick before-you-submit checklist:
-
-1. Record a 15–30 second walkthrough: Home → Settings → Privacy → toggle location → confirm modal → toast → home page updates → try the Teen persona switch.
-2. Use a free screen recorder:
-   - **Mac:** [Kap](https://getkap.co/) (free, exports straight to GIF)
-   - **Windows:** [ScreenToGif](https://www.screentogif.com/) (free)
-   - **Either OS:** [LICEcap](https://www.cockos.com/licecap/) (tiny, free, dead simple)
-3. Save the file as `demo.gif` inside a `docs/` folder in this repo.
-4. Commit it — the image in the Demo section above will render automatically once the path matches.
-
-Keep it under ~10MB so it loads quickly on GitHub.
 
 <br/>
 
