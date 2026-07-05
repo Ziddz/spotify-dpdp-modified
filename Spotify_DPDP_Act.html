@@ -442,6 +442,82 @@
   .form-field textarea{resize:vertical; min-height:70px;}
   .confirm-type{font-size:12px; color:var(--text-subdued); margin-bottom:10px;}
 
+  /* ---------- WALKTHROUGH TOUR ---------- */
+  .tour-btn{
+    display:flex; align-items:center; gap:7px;
+    background:rgba(30,215,96,0.08); border:1px solid rgba(30,215,96,0.35);
+    color:var(--green); font-size:12px; font-weight:700;
+    padding:7px 14px 7px 11px; border-radius:20px; cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+    white-space:nowrap;
+  }
+  .tour-btn:hover{background:rgba(30,215,96,0.16); transform:scale(1.03);}
+  .tour-btn svg{width:14px;height:14px;}
+
+  #tourDim{
+    position:fixed; inset:0; z-index:250; pointer-events:none;
+    opacity:0; transition:opacity .3s ease;
+  }
+  #tourDim.show{opacity:1;}
+  #tourSpot{
+    position:absolute; box-sizing:content-box;
+    box-shadow:0 0 0 9999px rgba(0,0,0,0.62), 0 0 0 3px var(--green), 0 0 26px 5px rgba(30,215,96,0.45);
+    border-radius:10px;
+    transition:top .35s cubic-bezier(.4,0,.2,1), left .35s cubic-bezier(.4,0,.2,1),
+               width .35s cubic-bezier(.4,0,.2,1), height .35s cubic-bezier(.4,0,.2,1),
+               border-radius .35s ease, opacity .25s ease;
+    animation:tourPulse 1.8s ease-in-out infinite;
+  }
+  #tourSpot.hidden-spot{opacity:0;}
+  #tourFullDim{
+    position:absolute; inset:0; background:rgba(0,0,0,0.62); opacity:0;
+    transition:opacity .25s ease;
+  }
+  #tourFullDim.show{opacity:1;}
+  @keyframes tourPulse{
+    0%,100%{ box-shadow:0 0 0 9999px rgba(0,0,0,0.62), 0 0 0 3px var(--green), 0 0 22px 4px rgba(30,215,96,0.4); }
+    50%{ box-shadow:0 0 0 9999px rgba(0,0,0,0.62), 0 0 0 3px var(--green), 0 0 32px 8px rgba(30,215,96,0.65); }
+  }
+
+  #tourTooltip{
+    position:fixed; z-index:260; pointer-events:auto;
+    width:300px; background:#282828; border-radius:10px; padding:20px;
+    box-shadow:0 20px 40px rgba(0,0,0,.5);
+    opacity:0; transform:translateY(6px) scale(.97);
+    transition:opacity .22s ease, transform .22s ease;
+  }
+  #tourTooltip.show{opacity:1; transform:translateY(0) scale(1);}
+  #tourTooltip.centered{ left:50%; top:50%; transform:translate(-50%,-50%) scale(.97); width:340px; text-align:center; }
+  #tourTooltip.centered.show{ transform:translate(-50%,-50%) scale(1); }
+  .tour-kicker{
+    font-size:10px; font-weight:800; color:var(--green); text-transform:uppercase;
+    letter-spacing:1.5px; margin-bottom:8px;
+  }
+  .tour-title{font-size:15.5px; font-weight:800; color:#fff; margin-bottom:8px; line-height:1.35;}
+  .tour-text{font-size:12.5px; color:var(--text-subdued); line-height:1.55; margin-bottom:16px;}
+  .tour-dots{display:flex; gap:5px; align-items:center;}
+  .tour-dots span{width:5px;height:5px;border-radius:50%; background:#484848; transition:background .2s ease, width .2s ease;}
+  .tour-dots span.done{background:rgba(30,215,96,0.5);}
+  .tour-dots span.active{background:var(--green); width:14px; border-radius:3px;}
+  #tourTooltip.centered .tour-dots{justify-content:center; margin-bottom:18px;}
+  .tour-footer{display:flex; align-items:center; justify-content:space-between; gap:10px;}
+  .tour-skip{
+    background:none; border:none; color:var(--text-faint); font-size:11.5px; font-weight:700;
+    cursor:pointer; padding:6px 4px;
+  }
+  .tour-skip:hover{color:var(--text-subdued);}
+  .tour-next{
+    background:var(--green); color:#000; border:none; font-size:12.5px; font-weight:800;
+    padding:9px 18px; border-radius:20px; cursor:pointer; transition:transform .1s ease, background .1s ease;
+    white-space:nowrap;
+  }
+  .tour-next:hover{background:#1fdf64; transform:scale(1.03);}
+  #tourTooltip.centered .tour-footer{justify-content:center; gap:14px;}
+  .tour-arrow{
+    position:absolute; width:14px; height:14px; background:#282828;
+    transform:rotate(45deg);
+  }
+
   /* ---------- TOAST ---------- */
   .toast{
     position:fixed; left:50%; bottom:118px; transform:translateX(-50%) translateY(20px);
@@ -500,6 +576,10 @@
             <button data-persona="teen">Teen account (parent-managed)<span class="sub">Location, ads &amp; sharing off — no consent required from teen</span></button>
           </div>
         </div>
+        <button class="tour-btn" id="tourStartBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M16 8l-2.5 6.5L8 17l2.5-6.5L16 8z"/></svg>
+          Take a tour
+        </button>
         <button class="upgrade-btn">Explore Premium</button>
         <div class="bell"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v4.2L4 16v1h16v-1l-2-3.8V8a6 6 0 0 0-6-6Zm0 20a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Z"/></svg></div>
         <div class="avatar-wrap">
@@ -782,6 +862,25 @@
     <div class="modal-actions">
       <button class="btn-ghost" id="deleteCancel">Cancel</button>
       <button class="btn-primary" id="deleteConfirm" style="background:#ff8080;" disabled>Request Deletion</button>
+    </div>
+  </div>
+</div>
+
+<!-- WALKTHROUGH TOUR -->
+<div id="tourDim">
+  <div id="tourFullDim"></div>
+  <div id="tourSpot"></div>
+</div>
+<div id="tourTooltip">
+  <div class="tour-arrow" id="tourArrow" style="display:none;"></div>
+  <div class="tour-kicker" id="tourKicker">Guided tour</div>
+  <div class="tour-title" id="tourTitle"></div>
+  <div class="tour-text" id="tourText"></div>
+  <div class="tour-footer">
+    <div class="tour-dots" id="tourDots"></div>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <button class="tour-skip" id="tourSkip">Skip</button>
+      <button class="tour-next" id="tourNext">Next</button>
     </div>
   </div>
 </div>
@@ -1096,6 +1195,257 @@
     toast.classList.add("show");
     setTimeout(()=> toast.classList.remove("show"), 3200);
   });
+  // ---------------- GUIDED WALKTHROUGH ----------------
+  (function(){
+    const dim = document.getElementById("tourDim");
+    const fullDim = document.getElementById("tourFullDim");
+    const spot = document.getElementById("tourSpot");
+    const tooltip = document.getElementById("tourTooltip");
+    const arrow = document.getElementById("tourArrow");
+    const kickerEl = document.getElementById("tourKicker");
+    const titleEl = document.getElementById("tourTitle");
+    const textEl = document.getElementById("tourText");
+    const dotsEl = document.getElementById("tourDots");
+    const nextBtn = document.getElementById("tourNext");
+    const skipBtn = document.getElementById("tourSkip");
+
+    const steps = [
+      {
+        centered:true,
+        title:"Welcome to the Spotify Privacy Center",
+        text:"A 60-second tour of how signal-level consent, data rights, and parent-managed accounts work here. Click along, or just watch.",
+        nextLabel:"Start tour"
+      },
+      {
+        view:"home",
+        selector:".banner-note",
+        title:"Notice, right where it's relevant",
+        text:"Instead of a buried settings page, Spotify tells you up front why it uses your location \u2014 with a direct link into Privacy.",
+        nextLabel:"Next"
+      },
+      {
+        view:"home",
+        selector:"#avatarBtn",
+        title:"Open your profile",
+        text:"Settings and privacy live behind your profile menu, same as today's Spotify.",
+        action:true, actionDelay:150,
+        nextLabel:"Show me"
+      },
+      {
+        selector:"#profileMenu button[data-nav='settings']",
+        title:"Head into Settings and privacy",
+        text:"This is the entry point into everything you're about to see.",
+        action:true, actionDelay:400,
+        nextLabel:"Show me"
+      },
+      {
+        selector:"#locationToggle",
+        title:"Signal-level consent",
+        text:"Location is treated as its own consent signal \u2014 not bundled with everything else. Let's toggle it off.",
+        action:true, actionDelay:300,
+        nextLabel:"Toggle it"
+      },
+      {
+        selector:"#modalConfirm",
+        title:"Nothing happens silently",
+        text:"Turning this off shows exactly what changes \u2014 including that stored location data is deleted after 7 days. Let's confirm.",
+        action:true, actionDelay:350,
+        nextLabel:"Agree & Continue"
+      },
+      {
+        selector:".settings-block:has(#btnDownload)",
+        fallbackSelector:"#btnDownload",
+        title:"Your data, on request",
+        text:"Download, correct, or delete your data any time \u2014 each request is tracked below with a live status, matching DPDP's 30-day response window.",
+        nextLabel:"Next"
+      },
+      {
+        selector:"#personaBtn",
+        title:"Built for parents too",
+        text:"Flip this switch after the tour to see a parent-managed teen account \u2014 location, ads, and sharing locked off by default, no consent burden on the teen.",
+        nextLabel:"Next"
+      },
+      {
+        centered:true,
+        title:"That's the tour",
+        text:"Feel free to keep exploring \u2014 try the Teen account view, or submit a data request yourself.",
+        nextLabel:"Got it"
+      }
+    ];
+
+    let idx = -1;
+    let running = false;
+    let advancing = false;
+    let clickListenerCleanup = null;
+
+    function buildDots(){
+      dotsEl.innerHTML = steps.map((_,i)=>{
+        const cls = i < idx ? "done" : (i === idx ? "active" : "");
+        return `<span class="${cls}"></span>`;
+      }).join("");
+    }
+
+    function cleanupListener(){
+      if(clickListenerCleanup){ clickListenerCleanup(); clickListenerCleanup = null; }
+    }
+
+    function resolveEl(step){
+      if(!step.selector) return null;
+      let el = null;
+      try{ el = document.querySelector(step.selector); }catch(e){ el = null; }
+      if(!el && step.fallbackSelector) el = document.querySelector(step.fallbackSelector);
+      return el;
+    }
+
+    function positionFor(step){
+      if(step.centered){
+        tooltip.classList.add("centered");
+        spot.classList.add("hidden-spot");
+        fullDim.classList.add("show");
+        arrow.style.display = "none";
+        return;
+      }
+      tooltip.classList.remove("centered");
+      fullDim.classList.remove("show");
+
+      const el = resolveEl(step);
+      if(!el){ spot.classList.add("hidden-spot"); return; }
+      spot.classList.remove("hidden-spot");
+
+      const r = el.getBoundingClientRect();
+      const pad = 8;
+      spot.style.top = (r.top - pad) + "px";
+      spot.style.left = (r.left - pad) + "px";
+      spot.style.width = (r.width + pad*2) + "px";
+      spot.style.height = (r.height + pad*2) + "px";
+      spot.style.borderRadius = (Math.min(r.height/2 + pad, 20)) + "px";
+
+      // decide tooltip placement: below if room, else above; clamp horizontally
+      const ttW = 300, ttH = tooltip.offsetHeight || 170;
+      const spaceBelow = window.innerHeight - r.bottom;
+      let top, left, placeBelow;
+      if(spaceBelow > ttH + 30){
+        top = r.bottom + pad + 14; placeBelow = true;
+      } else {
+        top = r.top - pad - ttH - 14; placeBelow = false;
+      }
+      left = r.left + r.width/2 - ttW/2;
+      left = Math.max(16, Math.min(left, window.innerWidth - ttW - 16));
+      top = Math.max(16, Math.min(top, window.innerHeight - ttH - 16));
+
+      tooltip.style.top = top + "px";
+      tooltip.style.left = left + "px";
+
+      arrow.style.display = "block";
+      const arrowLeft = Math.max(20, Math.min(r.left + r.width/2 - left - 7, ttW - 28));
+      arrow.style.left = arrowLeft + "px";
+      if(placeBelow){ arrow.style.top = "-7px"; arrow.style.bottom = "auto"; }
+      else { arrow.style.top = "auto"; arrow.style.bottom = "-7px"; }
+    }
+
+    function renderStep(){
+      const step = steps[idx];
+      kickerEl.textContent = idx === 0 ? "Guided tour" : `Step ${idx} of ${steps.length-2}`;
+      if(idx === 0 || idx === steps.length-1) kickerEl.textContent = "Guided tour";
+      titleEl.textContent = step.title;
+      textEl.textContent = step.text;
+      nextBtn.textContent = step.nextLabel || "Next";
+      buildDots();
+      positionFor(step);
+      requestAnimationFrame(()=>{
+        dim.classList.add("show");
+        tooltip.classList.add("show");
+      });
+    }
+
+    function goToStep(step){
+      cleanupListener();
+      if(step.view){
+        const target = document.getElementById("view-"+step.view);
+        if(target && !target.classList.contains("active")){
+          goTo(step.view);
+        }
+      }
+    }
+
+    function doAdvanceAfterAction(delay){
+      setTimeout(()=> advance(), delay || 300);
+    }
+
+    function wireStepAction(){
+      const step = steps[idx];
+      if(!step.action) return;
+      const el = resolveEl(step);
+      if(!el) return;
+      let fired = false;
+      const handler = ()=>{
+        if(fired) return; fired = true;
+        doAdvanceAfterAction(step.actionDelay || 300);
+      };
+      el.addEventListener("click", handler, { once:true });
+      clickListenerCleanup = ()=> el.removeEventListener("click", handler);
+      nextBtn.onclick = ()=>{
+        if(fired) return; fired = true;
+        el.click();
+        doAdvanceAfterAction(step.actionDelay || 300);
+      };
+    }
+
+    function showStep(){
+      const step = steps[idx];
+      goToStep(step);
+      const delay = step.view ? 380 : 60;
+      setTimeout(()=>{
+        renderStep();
+        if(step.action){
+          wireStepAction();
+        } else {
+          nextBtn.onclick = ()=> advance();
+        }
+      }, delay);
+    }
+
+    function startTour(){
+      running = true;
+      idx = 0;
+      dim.classList.add("show");
+      showStep();
+      window.addEventListener("resize", onResize);
+    }
+
+    function endTour(){
+      running = false;
+      dim.classList.remove("show");
+      tooltip.classList.remove("show");
+      fullDim.classList.remove("show");
+      cleanupListener();
+      window.removeEventListener("resize", onResize);
+    }
+
+    function onResize(){
+      if(running && idx >= 0 && idx < steps.length) positionFor(steps[idx]);
+    }
+
+    function advance(){
+      if(advancing) return;
+      advancing = true;
+      cleanupListener();
+      idx++;
+      if(idx >= steps.length){ endTour(); return; }
+      dim.classList.remove("show");
+      tooltip.classList.remove("show");
+      setTimeout(()=>{ advancing = false; showStep(); }, 220);
+    }
+
+    document.getElementById("tourStartBtn").addEventListener("click", ()=>{
+      const adultBtn = document.querySelector('[data-persona="adult"]');
+      if(adultBtn && !adultBtn.classList.contains("active")) adultBtn.click();
+      goTo("home");
+      profileMenu.classList.remove("open");
+      setTimeout(startTour, 150);
+    });
+    skipBtn.addEventListener("click", endTour);
+  })();
 })();
 </script>
 </body>
