@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spotify — Privacy Prototype</title>
+<style>
+  :root{
+    --bg-base:#121212;
+    --bg-elevated:#181818;
+    --bg-highlight:#242424;
+    --bg-press:#2a2a2a;
+    --sidebar:#000000;
+    --text-base:#ffffff;
+    --text-subdued:#a7a7a7;
+    --text-faint:#727272;
+    --green:#1ed760;
+    --green-press:#1fdf64;
+    --border:#2a2a2a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:"Helvetica Neue", Helvetica, Arial, sans-serif;
+    background:var(--bg-base);
+    color:var(--text-base);
+    overflow:hidden;
+  }
+  ::-webkit-scrollbar{width:12px;}
+  ::-webkit-scrollbar-thumb{background:#404040; border-radius:8px; border:3px solid var(--bg-base);}
+  ::-webkit-scrollbar-thumb:hover{background:#555;}
+
+  .app{
+    display:grid;
+    grid-template-columns:240px 1fr;
+    grid-template-rows:1fr 90px;
+    height:100vh;
+    gap:8px;
+    padding:8px;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar{
+    background:var(--sidebar);
+    border-radius:8px;
+    grid-row:1;
+    display:flex;
+    flex-direction:column;
+    padding:24px 12px 12px 24px;
+  }
+  .logo{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:26px;
+    cursor:default;
+  }
+  .logo svg{width:32px;height:32px;flex-shrink:0;}
+  .logo span{font-size:22px; font-weight:800; letter-spacing:-0.3px;}
+  .nav-item{
+    display:flex; align-items:center; gap:16px;
+    color:var(--text-subdued);
+    font-size:14px; font-weight:700;
+    padding:8px 8px;
+    border-radius:4px;
+    cursor:pointer;
+    margin-bottom:4px;
+    transition:color .15s ease;
+    background:none; border:none; text-align:left; width:100%;
+  }
+  .nav-item svg{width:24px;height:24px;flex-shrink:0;}
+  .nav-item:hover{color:var(--text-base);}
+  .nav-item.active{color:var(--text-base);}
+  .sidebar-divider{height:1px; background:var(--border); margin:14px 8px 14px 0;}
+  .library-header{
+    display:flex; align-items:center; justify-content:space-between;
+    color:var(--text-subdued); font-size:14px; font-weight:700;
+    padding:0 8px 0 8px; margin-bottom:10px;
+  }
+  .library-item{
+    display:flex; align-items:center; gap:12px;
+    padding:8px; border-radius:6px; cursor:pointer;
+  }
+  .library-item:hover{background:var(--bg-highlight);}
+  .lib-art{
+    width:44px;height:44px;border-radius:4px;flex-shrink:0;
+    background:linear-gradient(135deg,#450af5,#c4efd9);
+  }
+  .lib-art.a2{background:linear-gradient(135deg,#e91429,#450af5);}
+  .lib-art.a3{background:linear-gradient(135deg,#1ed760,#006450);}
+  .lib-meta{overflow:hidden;}
+  .lib-title{font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .lib-sub{font-size:12px; color:var(--text-subdued);}
+
+  /* ---------- TOPBAR ---------- */
+  .topbar{
+    grid-column:2; grid-row:1/2;
+    display:flex; flex-direction:column;
+    background:var(--bg-elevated);
+    border-radius:8px;
+    overflow:hidden;
+    position:relative;
+  }
+  .topbar-inner{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 32px;
+    background:rgba(0,0,0,0.4);
+    position:sticky; top:0; z-index:5;
+    backdrop-filter:blur(20px);
+  }
+  .nav-arrows{display:flex; gap:8px;}
+  .round-btn{
+    width:32px;height:32px;border-radius:50%;
+    background:rgba(0,0,0,0.7);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer; border:none; color:var(--text-base);
+  }
+  .round-btn svg{width:16px;height:16px;}
+  .topbar-right{display:flex; align-items:center; gap:20px;}
+  .upgrade-btn{
+    color:var(--text-base); font-size:14px; font-weight:700;
+    border:1px solid #454545; border-radius:22px; padding:8px 16px;
+    cursor:pointer; background:none; white-space:nowrap;
+    transition:transform .1s ease, border-color .1s ease;
+  }
+  .upgrade-btn:hover{border-color:var(--text-base); transform:scale(1.04);}
+  .bell{cursor:pointer; color:var(--text-subdued); display:flex;}
+  .bell svg{width:20px;height:20px;}
+  .avatar-wrap{position:relative;}
+  .avatar{
+    width:28px;height:28px;border-radius:50%;
+    background:#7a56d1;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; font-weight:700; cursor:pointer;
+    border:none; color:#fff;
+  }
+  .profile-menu{
+    position:absolute; top:38px; right:0;
+    background:#282828; border-radius:4px;
+    box-shadow:0 16px 24px rgba(0,0,0,.3), 0 6px 8px rgba(0,0,0,.2);
+    width:200px; padding:4px; z-index:50;
+    display:none;
+  }
+  .profile-menu.open{display:block;}
+  .profile-menu button{
+    width:100%; text-align:left; background:none; border:none;
+    color:var(--text-base); font-size:14px; font-weight:600;
+    padding:11px 12px; border-radius:2px; cursor:pointer;
+  }
+  .profile-menu button:hover{background:var(--bg-highlight);}
+
+  .view-scroll{
+    overflow-y:auto; flex:1;
+  }
+  .view{
+    display:none;
+    padding:24px 32px 40px;
+    animation:fadeSlide .35s ease;
+  }
+  .view.active{display:block;}
+  @keyframes fadeSlide{
+    from{opacity:0; transform:translateY(10px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---------- HOME VIEW ---------- */
+  .greeting{font-size:28px; font-weight:800; margin-bottom:20px;}
+  .quick-grid{
+    display:grid; grid-template-columns:repeat(2,1fr); gap:8px;
+    margin-bottom:36px;
+  }
+  .quick-card{
+    display:flex; align-items:center; gap:16px;
+    background:rgba(255,255,255,0.07);
+    border-radius:6px; overflow:hidden; cursor:pointer;
+    transition:background .2s ease;
+    height:64px;
+  }
+  .quick-card:hover{background:rgba(255,255,255,0.14);}
+  .quick-card .art{width:64px;height:64px; flex-shrink:0;}
+  .quick-card .name{font-size:14px; font-weight:700;}
+
+  .section-head{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .section-title{font-size:22px; font-weight:800;}
+  .section-sub{font-size:13px; color:var(--text-subdued); margin-top:-8px; margin-bottom:16px;}
+  .show-all{font-size:12px; font-weight:700; color:var(--text-subdued); cursor:pointer;}
+  .show-all:hover{color:var(--text-base); text-decoration:underline;}
+  .row{
+    display:grid; grid-auto-flow:column; grid-auto-columns:170px;
+    gap:20px; overflow-x:auto; padding-bottom:10px; margin-bottom:8px;
+  }
+  .card{
+    background:var(--bg-elevated); border-radius:8px; padding:14px;
+    cursor:pointer; transition:background .2s ease; position:relative;
+  }
+  .card:hover{background:var(--bg-highlight);}
+  .card-art{
+    width:100%; aspect-ratio:1; border-radius:6px; margin-bottom:14px;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
+  .card-title{font-size:14px; font-weight:700; margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .card-sub{font-size:12px; color:var(--text-subdued); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+  .play-fab{
+    position:absolute; right:26px; bottom:70px;
+    width:48px;height:48px;border-radius:50%;
+    background:var(--green); display:flex; align-items:center; justify-content:center;
+    opacity:0; transform:translateY(8px);
+    transition:opacity .2s ease, transform .2s ease;
+    box-shadow:0 8px 16px rgba(0,0,0,.5);
+    border:none; cursor:pointer;
+  }
+  .card:hover .play-fab{opacity:1; transform:translateY(0);}
+  .play-fab svg{width:20px;height:20px; margin-left:2px;}
+
+  .section-flag{
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(30,215,96,0.12); color:var(--green);
+    font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px;
+    margin-bottom:12px;
+  }
+  .section-flag.off{background:rgba(255,255,255,0.08); color:var(--text-subdued);}
+  .section-flag svg{width:11px;height:11px;}
+
+  .banner-note{
+    display:flex; align-items:flex-start; gap:14px;
+    background:var(--bg-elevated); border-radius:8px; padding:16px 18px;
+    margin-bottom:32px; max-width:640px;
+  }
+  .banner-note svg{width:20px;height:20px; color:var(--text-subdued); flex-shrink:0; margin-top:1px;}
+  .banner-note p{font-size:13px; color:var(--text-subdued); line-height:1.5;}
+  .banner-note a{color:var(--text-base); text-decoration:underline; cursor:pointer;}
+
+  /* ---------- SETTINGS VIEW ---------- */
+  .settings-layout{display:flex; gap:48px; max-width:900px;}
+  .settings-tabs{width:180px; flex-shrink:0; padding-top:44px;}
+  .settings-tab{
+    display:block; font-size:14px; font-weight:700; color:var(--text-subdued);
+    padding:8px 0; cursor:pointer; border:none; background:none; text-align:left; width:100%;
+  }
+  .settings-tab.active{color:var(--text-base);}
+  .settings-tab:hover{color:var(--text-base);}
+  .settings-content{flex:1; min-width:0;}
+  .settings-title{font-size:32px; font-weight:800; margin-bottom:8px;}
+  .settings-crumb{font-size:13px; color:var(--text-subdued); margin-bottom:32px;}
+  .settings-block{border-bottom:1px solid var(--border); padding:28px 0;}
+  .settings-block:first-of-type{padding-top:0;}
+  .block-row{display:flex; align-items:flex-start; justify-content:space-between; gap:24px;}
+  .block-title{font-size:16px; font-weight:700; margin-bottom:8px;}
+  .block-desc{font-size:13px; color:var(--text-subdued); line-height:1.6; max-width:460px;}
+  .block-desc a{color:var(--text-base); text-decoration:underline; cursor:pointer; font-weight:600;}
+  .block-desc a:hover{color:var(--green);}
+
+  .toggle{
+    position:relative; width:44px; height:24px; border-radius:24px;
+    background:#4d4d4d; cursor:pointer; flex-shrink:0; border:none;
+    transition:background .2s ease; margin-top:2px;
+  }
+  .toggle.on{background:var(--green);}
+  .toggle-knob{
+    position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%;
+    background:#fff; transition:transform .2s ease; box-shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  .toggle.on .toggle-knob{transform:translateX(20px);}
+
+  .status-pill{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:12px; font-weight:700; margin-top:10px;
+    color:var(--green);
+  }
+  .status-pill.off{color:var(--text-faint);}
+  .status-pill svg{width:12px;height:12px;}
+
+  /* ---------- LEARN MORE VIEW ---------- */
+  .learn-back{
+    display:inline-flex; align-items:center; gap:8px;
+    color:var(--text-subdued); font-size:13px; font-weight:700;
+    cursor:pointer; margin-bottom:28px; background:none; border:none;
+  }
+  .learn-back:hover{color:var(--text-base);}
+  .learn-back svg{width:16px;height:16px;}
+  .learn-hero{
+    display:flex; align-items:center; gap:10px; margin-bottom:6px;
+  }
+  .learn-hero svg{width:26px;height:26px; color:var(--green);}
+  .learn-title{font-size:30px; font-weight:800;}
+  .learn-updated{font-size:12px; color:var(--text-faint); margin-bottom:28px;}
+  .learn-body{max-width:640px; font-size:15px; line-height:1.75; color:#d9d9d9;}
+  .learn-body h3{font-size:16px; font-weight:700; color:#fff; margin:26px 0 10px;}
+  .learn-body ul{margin:10px 0 10px 20px;}
+  .learn-body li{margin-bottom:8px;}
+
+  /* ---------- PLAYER BAR ---------- */
+  .player{
+    grid-column:1/3; grid-row:2;
+    background:var(--bg-elevated); border-radius:8px;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:0 16px;
+  }
+  .player-left{display:flex; align-items:center; gap:14px; width:280px;}
+  .p-art{width:56px;height:56px;border-radius:4px; background:linear-gradient(135deg,#1ed760,#006450); flex-shrink:0;}
+  .p-title{font-size:14px; font-weight:600;}
+  .p-artist{font-size:11px; color:var(--text-subdued);}
+  .player-center{display:flex; flex-direction:column; align-items:center; gap:8px; flex:1; max-width:560px;}
+  .transport{display:flex; align-items:center; gap:20px;}
+  .transport svg{width:16px;height:16px; color:var(--text-subdued); cursor:pointer;}
+  .transport svg:hover{color:var(--text-base);}
+  .play-btn{
+    width:32px;height:32px;border-radius:50%; background:#fff;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .play-btn svg{width:14px;height:14px; color:#000; margin-left:1px;}
+  .scrubber{display:flex; align-items:center; gap:8px; width:100%;}
+  .scrubber span{font-size:11px; color:var(--text-faint);}
+  .bar{flex:1; height:4px; background:#4d4d4d; border-radius:2px; position:relative;}
+  .bar-fill{position:absolute; left:0; top:0; height:100%; width:38%; background:#fff; border-radius:2px;}
+  .player-right{width:280px; display:flex; justify-content:flex-end;}
+
+  /* ---------- MODAL ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,0.72);
+    display:none; align-items:center; justify-content:center; z-index:200;
+    opacity:0; transition:opacity .2s ease;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal-overlay.show{opacity:1;}
+  .modal{
+    background:#282828; border-radius:8px; width:420px; max-width:90vw;
+    padding:32px; transform:scale(.94) translateY(8px); transition:transform .22s cubic-bezier(.2,.9,.3,1.2);
+    box-shadow:0 24px 48px rgba(0,0,0,.5);
+  }
+  .modal-overlay.show .modal{transform:scale(1) translateY(0);}
+  .modal-icon{
+    width:44px;height:44px;border-radius:50%; display:flex; align-items:center; justify-content:center;
+    margin-bottom:18px;
+  }
+  .modal-icon.on{background:rgba(30,215,96,0.14); color:var(--green);}
+  .modal-icon.off{background:rgba(255,255,255,0.08); color:var(--text-subdued);}
+  .modal-icon svg{width:22px;height:22px;}
+  .modal h2{font-size:20px; font-weight:800; margin-bottom:14px;}
+  .modal ul{margin:0 0 22px 18px; font-size:13.5px; line-height:1.6; color:#d9d9d9;}
+  .modal li{margin-bottom:9px;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:12px;}
+  .btn-ghost{
+    background:none; border:none; color:var(--text-subdued); font-size:14px; font-weight:700;
+    padding:12px 20px; cursor:pointer; border-radius:22px;
+  }
+  .btn-ghost:hover{color:var(--text-base);}
+  .btn-primary{
+    background:var(--green); color:#000; border:none; font-size:14px; font-weight:800;
+    padding:12px 26px; border-radius:22px; cursor:pointer; transition:transform .1s ease, background .1s ease;
+  }
+  .btn-primary:hover{background:#1fdf64; transform:scale(1.03);}
+
+  /* ---------- PERSONA SWITCHER (prototype demo control) ---------- */
+  .persona-switch{
+    display:flex; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.06); border:1px solid #333;
+    border-radius:20px; padding:4px 4px 4px 12px;
+    font-size:11px; color:var(--text-subdued); cursor:pointer;
+  }
+  .persona-switch svg{width:12px;height:12px;}
+  .persona-pill{
+    background:rgba(255,255,255,0.1); color:var(--text-base);
+    font-size:11px; font-weight:700; padding:5px 10px; border-radius:16px;
+  }
+  .persona-menu{
+    position:absolute; top:38px; right:0;
+    background:#282828; border-radius:8px;
+    box-shadow:0 16px 24px rgba(0,0,0,.3);
+    width:230px; padding:6px; z-index:60; display:none;
+  }
+  .persona-menu.open{display:block;}
+  .persona-menu button{
+    width:100%; text-align:left; background:none; border:none;
+    color:var(--text-base); font-size:13px; font-weight:600;
+    padding:10px 10px; border-radius:6px; cursor:pointer;
+  }
+  .persona-menu button .sub{display:block; font-size:11px; font-weight:400; color:var(--text-subdued); margin-top:2px;}
+  .persona-menu button:hover{background:var(--bg-highlight);}
+  .persona-menu button.active{background:rgba(30,215,96,0.1);}
+
+  /* ---------- TEEN / PARENTAL CONSENT BANNER ---------- */
+  .teen-banner{
+    display:flex; align-items:flex-start; gap:14px;
+    background:linear-gradient(135deg, rgba(91,79,138,0.35), rgba(91,79,138,0.12));
+    border:1px solid #453a6e;
+    border-radius:8px; padding:16px 18px; margin-bottom:28px;
+  }
+  .teen-banner svg{width:20px;height:20px; color:#b9a6ff; flex-shrink:0; margin-top:1px;}
+  .teen-banner strong{color:var(--text-base);}
+  .teen-banner p{font-size:13px; color:#d6cdf5; line-height:1.5;}
+  .teen-banner a{color:#fff; text-decoration:underline; cursor:pointer;}
+
+  .lock-note{
+    display:inline-flex; align-items:center; gap:6px;
+    font-size:11.5px; color:#b9a6ff; margin-top:10px; font-weight:600;
+  }
+  .lock-note svg{width:12px;height:12px;}
+  .toggle.locked{background:#3a3550; cursor:not-allowed; opacity:.7;}
+  .toggle.locked .toggle-knob{background:#8a8a8a;}
+
+  /* ---------- DATA RIGHTS ---------- */
+  .right-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 0; border-bottom:1px solid #232323;
+  }
+  .right-row:last-child{border-bottom:none;}
+  .right-row-title{font-size:14px; font-weight:700; margin-bottom:4px;}
+  .right-row-desc{font-size:12.5px; color:var(--text-subdued); max-width:420px;}
+  .btn-outline{
+    background:none; border:1px solid #454545; color:var(--text-base);
+    font-size:12.5px; font-weight:700; padding:9px 18px; border-radius:20px;
+    cursor:pointer; white-space:nowrap; transition:border-color .15s ease, transform .1s ease;
+  }
+  .btn-outline:hover{border-color:var(--text-base); transform:scale(1.02);}
+  .btn-outline.danger{border-color:#5a2a2a; color:#ff8080;}
+  .btn-outline.danger:hover{border-color:#ff8080;}
+  .btn-outline:disabled{opacity:.4; cursor:not-allowed; transform:none;}
+
+  .request-list{margin-top:8px;}
+  .request-item{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 14px; background:var(--bg-highlight); border-radius:6px; margin-bottom:8px;
+  }
+  .request-item .rtitle{font-size:12.5px; font-weight:600;}
+  .request-item .rdate{font-size:11px; color:var(--text-faint); margin-top:2px;}
+  .badge{
+    font-size:10.5px; font-weight:700; padding:4px 10px; border-radius:12px;
+  }
+  .badge.processing{background:rgba(255,193,7,0.15); color:#ffc107;}
+  .badge.completed{background:rgba(30,215,96,0.15); color:var(--green);}
+  .badge.scheduled{background:rgba(255,128,128,0.15); color:#ff8080;}
+
+  .form-field{margin-bottom:16px;}
+  .form-field label{display:block; font-size:11.5px; font-weight:700; color:var(--text-subdued); margin-bottom:6px; text-transform:uppercase; letter-spacing:.03em;}
+  .form-field input, .form-field textarea{
+    width:100%; background:#3a3a3a; border:1px solid #555; border-radius:4px;
+    color:var(--text-base); font-size:13.5px; padding:11px 12px; font-family:inherit;
+  }
+  .form-field input:focus, .form-field textarea:focus{outline:2px solid var(--text-base); border-color:transparent;}
+  .form-field textarea{resize:vertical; min-height:70px;}
+  .confirm-type{font-size:12px; color:var(--text-subdued); margin-bottom:10px;}
+
+  /* ---------- TOAST ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:118px; transform:translateX(-50%) translateY(20px);
+    background:#fff; color:#000; padding:14px 22px; border-radius:8px;
+    display:flex; align-items:center; gap:12px; font-size:14px; font-weight:600;
+    box-shadow:0 12px 28px rgba(0,0,0,.4);
+    opacity:0; pointer-events:none; transition:opacity .25s ease, transform .25s ease;
+    z-index:300;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .toast svg{width:18px;height:18px; color:var(--green); flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="logo">
+      <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="16" fill="#1ED760"/><path d="M9 12.5c4.5-1.3 9.7-1 13.6 1.1" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><path d="M9.5 16.5c3.8-1.1 8.2-.8 11.5.9" stroke="#000" stroke-width="1.8" stroke-linecap="round"/><path d="M10 20.4c3.1-.9 6.7-.7 9.4.7" stroke="#000" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>Spotify</span>
+    </div>
+    <button class="nav-item active" data-nav="home">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 3.4a1 1 0 0 0-1 0L3 9.1V21h6v-7h6v7h6V9.1l-8.5-5.7Z"/></svg>
+      Home
+    </button>
+    <button class="nav-item" data-nav="home">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10.5 2a8.5 8.5 0 1 0 5.2 15.2l4.5 4.5 1.4-1.4-4.5-4.5A8.5 8.5 0 0 0 10.5 2Zm0 2a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Z"/></svg>
+      Search
+    </button>
+    <div class="sidebar-divider"></div>
+    <div class="library-header">
+      <span>Your Library</span>
+    </div>
+    <div class="library-item"><div class="lib-art"></div><div class="lib-meta"><div class="lib-title">Liked Songs</div><div class="lib-sub">324 songs</div></div></div>
+    <div class="library-item"><div class="lib-art a2"></div><div class="lib-meta"><div class="lib-title">Late Night Focus</div><div class="lib-sub">Playlist</div></div></div>
+    <div class="library-item"><div class="lib-art a3"></div><div class="lib-meta"><div class="lib-title">Top 50 — India</div><div class="lib-sub">Chart • Updated daily</div></div></div>
+  </nav>
+
+  <!-- TOPBAR + VIEWS -->
+  <div class="topbar">
+    <div class="topbar-inner">
+      <div class="nav-arrows">
+        <button class="round-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></button>
+        <button class="round-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></button>
+      </div>
+      <div class="topbar-right">
+        <div class="avatar-wrap">
+          <button class="persona-switch" id="personaBtn">
+            <span id="personaLabel">Demo: Adult account</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="persona-menu" id="personaMenu">
+            <button class="active" data-persona="adult">Adult account<span class="sub">Full control over all privacy settings</span></button>
+            <button data-persona="teen">Teen account (parent-managed)<span class="sub">Location, ads &amp; sharing off — no consent required from teen</span></button>
+          </div>
+        </div>
+        <button class="upgrade-btn">Explore Premium</button>
+        <div class="bell"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v4.2L4 16v1h16v-1l-2-3.8V8a6 6 0 0 0-6-6Zm0 20a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22Z"/></svg></div>
+        <div class="avatar-wrap">
+          <button class="avatar" id="avatarBtn">A</button>
+          <div class="profile-menu" id="profileMenu">
+            <button data-nav="settings">Settings and privacy</button>
+            <button disabled style="opacity:.4; cursor:default;">Account</button>
+            <button disabled style="opacity:.4; cursor:default;">Log out</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view-scroll">
+
+      <!-- HOME -->
+      <section class="view active" id="view-home">
+        <h1 class="greeting">Good afternoon</h1>
+
+        <div class="quick-grid">
+          <div class="quick-card"><div class="art lib-art"></div><span class="name">Liked Songs</span></div>
+          <div class="quick-card"><div class="art lib-art a2"></div><span class="name">Late Night Focus</span></div>
+          <div class="quick-card"><div class="art lib-art a3"></div><span class="name" id="chartQuickLabel">Top 50 — India</span></div>
+          <div class="quick-card"><div class="art" style="background:linear-gradient(135deg,#af2896,#f8d43a);width:64px;height:64px;"></div><span class="name">Daily Mix 1</span></div>
+        </div>
+
+        <div class="banner-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+          <p>Your recommendations use your location to surface local charts and nearby trends. Manage this anytime in <a data-nav="settings">Settings and Privacy</a>.</p>
+        </div>
+
+        <div class="section-head">
+          <span class="section-title" id="localSectionTitle">Local charts</span>
+          <span class="show-all">Show all</span>
+        </div>
+        <div id="localFlag" class="section-flag"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>Using your location</div>
+        <div class="row" id="localRow"></div>
+
+        <div class="section-head">
+          <span class="section-title">Made For You</span>
+          <span class="show-all">Show all</span>
+        </div>
+        <div class="row" id="mfyRow"></div>
+
+        <div class="section-head">
+          <span class="section-title">Recently played</span>
+          <span class="show-all">Show all</span>
+        </div>
+        <div class="row" id="recentRow"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="settings-layout">
+          <div class="settings-tabs">
+            <button class="settings-tab" data-tab="account">Account</button>
+            <button class="settings-tab active" data-tab="privacy">Privacy</button>
+            <button class="settings-tab" data-tab="playback">Playback</button>
+            <button class="settings-tab" data-tab="notifications">Notifications</button>
+          </div>
+          <div class="settings-content">
+            <div class="settings-crumb">Settings and privacy / Privacy</div>
+            <h1 class="settings-title">Privacy</h1>
+
+            <div class="teen-banner" id="teenBanner" style="display:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.4 8.4-8 9-4.6-.6-8-4-8-9V7l8-4z"/></svg>
+              <p><strong>This account is managed under parental consent</strong> — verified January 2026. Location tracking, personalized ads, and third-party data sharing are off by default and can only be changed by a parent. <a data-nav="learnmore">View consent details</a></p>
+            </div>
+
+            <div class="settings-block">
+              <div class="block-row">
+                <div>
+                  <div class="block-title">Location-based recommendations</div>
+                  <p class="block-desc">Spotify uses your device's approximate location to personalize local charts, region-specific trends, and nearby recommendations. Turning this off stops new location data from being used — your recommendations will rely on global charts and your listening history instead. <a data-nav="learnmore">Learn more</a></p>
+                  <div class="status-pill" id="statusPill">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>
+                    <span id="statusText">On — using your location</span>
+                  </div>
+                  <div class="lock-note" id="locationLockNote" style="display:none;">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3z"/></svg>
+                    Managed by parent — off for teen accounts
+                  </div>
+                </div>
+                <button class="toggle on" id="locationToggle" role="switch" aria-checked="true">
+                  <div class="toggle-knob"></div>
+                </button>
+              </div>
+            </div>
+
+            <div class="settings-block">
+              <div class="block-row">
+                <div>
+                  <div class="block-title">Personalized ads</div>
+                  <p class="block-desc">Allow Spotify to use your listening activity to show you more relevant ads.</p>
+                  <div class="lock-note" id="adsLockNote" style="display:none;">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3z"/></svg>
+                    No targeted ads for teen accounts
+                  </div>
+                </div>
+                <button class="toggle on" id="adsToggle"><div class="toggle-knob"></div></button>
+              </div>
+            </div>
+
+            <div class="settings-block">
+              <div class="block-row">
+                <div>
+                  <div class="block-title">Third-party data sharing</div>
+                  <p class="block-desc">Allow Spotify to share listening data with select advertising and analytics partners.</p>
+                  <div class="lock-note" id="sharingLockNote" style="display:none;">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3z"/></svg>
+                    No third-party sharing for teen accounts
+                  </div>
+                </div>
+                <button class="toggle on" id="sharingToggle"><div class="toggle-knob"></div></button>
+              </div>
+            </div>
+
+            <div class="settings-block">
+              <div class="block-title" style="margin-bottom:4px;">Your data rights</div>
+              <p class="block-desc" style="margin-bottom:8px;">Request a copy of your data, ask us to correct it, or request deletion. Under DPDP, we'll respond within 30 days.</p>
+
+              <div class="right-row">
+                <div>
+                  <div class="right-row-title">Download your data</div>
+                  <div class="right-row-desc">Get a copy of the personal data Spotify holds about your account.</div>
+                </div>
+                <button class="btn-outline" id="btnDownload" data-teen-disable>Request download</button>
+              </div>
+              <div class="right-row">
+                <div>
+                  <div class="right-row-title">Correct your data</div>
+                  <div class="right-row-desc">Ask us to fix inaccurate account or profile information.</div>
+                </div>
+                <button class="btn-outline" id="btnCorrect" data-teen-disable>Request correction</button>
+              </div>
+              <div class="right-row">
+                <div>
+                  <div class="right-row-title">Delete your account data</div>
+                  <div class="right-row-desc">Permanently delete your personal data. This can't be undone after 30 days.</div>
+                </div>
+                <button class="btn-outline danger" id="btnDelete" data-teen-disable>Request deletion</button>
+              </div>
+              <div class="lock-note" id="rightsLockNote" style="display:none; margin-top:2px;">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a5 5 0 0 0-5 5v3H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3z"/></svg>
+                Data requests for this account require parent approval — ask a parent to submit this from their account.
+              </div>
+
+              <div class="request-list" id="requestList"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LEARN MORE -->
+      <section class="view" id="view-learnmore">
+        <button class="learn-back" data-nav="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+          Back to Privacy settings
+        </button>
+        <div class="learn-hero">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+          <span class="learn-title">How location powers your recommendations</span>
+        </div>
+        <div class="learn-updated">Placeholder informational page · Last updated July 2026</div>
+        <div class="learn-body">
+          <p>Spotify uses your device's approximate location — not precise GPS tracking — to understand broad listening trends in your region. This helps power features like local charts, regional new-release shelves, and "trending near you" recommendations.</p>
+          <h3>What we use it for</h3>
+          <ul>
+            <li>Surfacing Top 50 charts for your country or city</li>
+            <li>Recommending artists and events popular in your region</li>
+            <li>Improving the relevance of "Trending near you" shelves</li>
+          </ul>
+          <h3>What we don't do</h3>
+          <ul>
+            <li>We don't share your precise location with advertisers</li>
+            <li>We don't use location to build a permanent movement history</li>
+            <li>We don't use location for anything unrelated to recommendations without asking you first</li>
+          </ul>
+          <h3>If you turn this off</h3>
+          <p>Recommendations will be based on global charts, globally trending music, and your own listening history. Any location-derived recommendation data already stored is retained for 7 days to allow you to safely change your mind, then permanently deleted.</p>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- PLAYER BAR -->
+  <div class="player">
+    <div class="player-left">
+      <div class="p-art"></div>
+      <div>
+        <div class="p-title">Midnight Static</div>
+        <div class="p-artist">Nova Fields</div>
+      </div>
+    </div>
+    <div class="player-center">
+      <div class="transport">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6L18 6v12z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6l8.5 6L6 18z"/></svg>
+        <div class="play-btn"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 6l-8.5 6L18 18z"/></svg>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 6h-2v12h2zM14.5 12L6 18V6z"/></svg>
+      </div>
+      <div class="scrubber">
+        <span>1:24</span>
+        <div class="bar"><div class="bar-fill"></div></div>
+        <span>3:41</span>
+      </div>
+    </div>
+    <div class="player-right"></div>
+  </div>
+</div>
+
+<!-- CONFIRMATION MODAL (toggle) -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-icon" id="modalIcon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><circle cx="12" cy="16" r=".5" fill="currentColor"/></svg>
+    </div>
+    <h2 id="modalTitle">Turn off location-based recommendations?</h2>
+    <ul id="modalList"></ul>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="modalCancel">Cancel</button>
+      <button class="btn-primary" id="modalConfirm">Agree &amp; Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- DOWNLOAD DATA MODAL -->
+<div class="modal-overlay" id="downloadOverlay">
+  <div class="modal">
+    <div class="modal-icon on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 21h16"/></svg></div>
+    <h2>Download your data?</h2>
+    <ul>
+      <li>We'll compile your account, playlist, and listening history data.</li>
+      <li>You'll get an email with a secure download link within 30 days, as required under DPDP.</li>
+      <li>The link expires 7 days after it's sent.</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="downloadCancel">Cancel</button>
+      <button class="btn-primary" id="downloadConfirm">Request Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- CORRECT DATA MODAL -->
+<div class="modal-overlay" id="correctOverlay">
+  <div class="modal">
+    <div class="modal-icon on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/></svg></div>
+    <h2>What needs correcting?</h2>
+    <div class="form-field">
+      <label>Field</label>
+      <input type="text" id="correctField" value="Display name" />
+    </div>
+    <div class="form-field">
+      <label>Correct value</label>
+      <textarea id="correctValue" placeholder="e.g. My name is spelled &quot;Ananya&quot; not &quot;Ananiya&quot;"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="correctCancel">Cancel</button>
+      <button class="btn-primary" id="correctConfirm">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE DATA MODAL -->
+<div class="modal-overlay" id="deleteOverlay">
+  <div class="modal">
+    <div class="modal-icon off" style="background:rgba(255,128,128,0.14); color:#ff8080;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></div>
+    <h2>Delete your account data?</h2>
+    <ul>
+      <li>Your profile, playlists, and listening history will be permanently deleted.</li>
+      <li>You have 30 days to cancel this request before it's final.</li>
+      <li>Some data may be retained longer where required by law (e.g. billing records).</li>
+    </ul>
+    <div class="confirm-type">Type <strong>DELETE</strong> to confirm.</div>
+    <div class="form-field" style="margin-bottom:20px;">
+      <input type="text" id="deleteConfirmInput" placeholder="Type DELETE" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="deleteCancel">Cancel</button>
+      <button class="btn-primary" id="deleteConfirm" style="background:#ff8080;" disabled>Request Deletion</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toastText">Preference updated</span>
+</div>
+
+<script>
+(function(){
+  const gradients = [
+    "linear-gradient(135deg,#1ed760,#006450)",
+    "linear-gradient(135deg,#450af5,#c4efd9)",
+    "linear-gradient(135deg,#e91429,#450af5)",
+    "linear-gradient(135deg,#af2896,#f8d43a)",
+    "linear-gradient(135deg,#8d67ab,#1e3264)",
+    "linear-gradient(135deg,#e8115b,#27856a)",
+    "linear-gradient(135deg,#148a08,#f8d43a)",
+    "linear-gradient(135deg,#503750,#e91429)"
+  ];
+
+  const localOnData = [
+    {t:"Top 50 — India", s:"Your daily update of the most played tracks in India right now.", g:0},
+    {t:"Trending Near You", s:"Mumbai · what listeners nearby are playing this week.", g:1},
+    {t:"India Viral 50", s:"The most viral tracks in India right now.", g:2},
+    {t:"Desi Hits Rising", s:"New regional favorites gaining momentum near you.", g:3}
+  ];
+  const localOffData = [
+    {t:"Top 50 — Global", s:"Your daily update of the most played tracks in the world right now.", g:0},
+    {t:"Global Viral 50", s:"The most viral tracks in the world right now.", g:2},
+    {t:"New Music Friday", s:"The best new releases, all in one playlist.", g:4},
+    {t:"Global Rising", s:"Tomorrow's biggest hits, before they blow up.", g:5}
+  ];
+  const mfyData = [
+    {t:"Daily Mix 1", s:"Nova Fields, Coastline, Halcyon Bloom and more", g:1},
+    {t:"Daily Mix 2", s:"Lo-fi, chillhop and study beats", g:5},
+    {t:"Discover Weekly", s:"Your weekly mixtape of fresh music", g:2},
+    {t:"Release Radar", s:"Catch all the latest music from artists you follow", g:6}
+  ];
+  const recentData = [
+    {t:"Late Night Focus", s:"Playlist", g:1},
+    {t:"Coastline", s:"Artist", g:4},
+    {t:"Slow Mornings", s:"Playlist", g:6},
+    {t:"Halcyon Bloom", s:"Artist", g:7}
+  ];
+
+  function cardHTML(item){
+    return `<div class="card">
+      <div class="card-art" style="background:${gradients[item.g]}"></div>
+      <button class="play-fab"><svg viewBox="0 0 24 24" fill="#000"><path d="M8 5v14l11-7z"/></svg></button>
+      <div class="card-title">${item.t}</div>
+      <div class="card-sub">${item.s}</div>
+    </div>`;
+  }
+
+  function renderRow(id, data){
+    document.getElementById(id).innerHTML = data.map(cardHTML).join("");
+  }
+
+  let locationOn = true;
+
+  function renderRecommendations(){
+    renderRow("localRow", locationOn ? localOnData : localOffData);
+    renderRow("mfyRow", mfyData);
+    renderRow("recentRow", recentData);
+    document.getElementById("localSectionTitle").textContent = locationOn ? "Local charts" : "Global charts";
+    document.getElementById("chartQuickLabel").textContent = locationOn ? "Top 50 — India" : "Top 50 — Global";
+    const flag = document.getElementById("localFlag");
+    flag.classList.toggle("off", !locationOn);
+    flag.innerHTML = locationOn
+      ? '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>Using your location'
+      : '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/></svg>Using global charts';
+  }
+  renderRow("mfyRow", mfyData);
+  renderRow("recentRow", recentData);
+  renderRecommendations();
+
+  // Navigation
+  function goTo(view){
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    document.getElementById("view-"+view).classList.add("active");
+    document.querySelectorAll(".nav-item").forEach(n=>n.classList.toggle("active", n.dataset.nav===view));
+    document.getElementById("profileMenu").classList.remove("open");
+    document.querySelector(".view-scroll").scrollTop = 0;
+    document.getElementById("view-"+view).scrollTop = 0;
+  }
+  document.querySelectorAll("[data-nav]").forEach(el=>{
+    el.addEventListener("click", ()=> goTo(el.dataset.nav));
+  });
+
+  // Profile menu
+  const avatarBtn = document.getElementById("avatarBtn");
+  const profileMenu = document.getElementById("profileMenu");
+  avatarBtn.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    profileMenu.classList.toggle("open");
+  });
+  document.addEventListener("click", ()=> profileMenu.classList.remove("open"));
+
+  // Persona switcher (demo control — simulates adult vs. parent-managed teen account)
+  const personaBtn = document.getElementById("personaBtn");
+  const personaMenu = document.getElementById("personaMenu");
+  const personaLabel = document.getElementById("personaLabel");
+  let persona = "adult";
+
+  personaBtn.addEventListener("click", (e)=>{
+    e.stopPropagation();
+    personaMenu.classList.toggle("open");
+  });
+  document.addEventListener("click", ()=> personaMenu.classList.remove("open"));
+
+  function applyPersona(){
+    const isTeen = persona === "teen";
+    document.getElementById("teenBanner").style.display = isTeen ? "flex" : "none";
+    document.getElementById("locationLockNote").style.display = isTeen ? "inline-flex" : "none";
+    document.getElementById("adsLockNote").style.display = isTeen ? "inline-flex" : "none";
+    document.getElementById("sharingLockNote").style.display = isTeen ? "inline-flex" : "none";
+    document.getElementById("rightsLockNote").style.display = isTeen ? "inline-flex" : "none";
+
+    [locationToggle, adsToggle, sharingToggle].forEach(t=>{
+      t.classList.toggle("locked", isTeen);
+      t.disabled = isTeen;
+      if(isTeen){ t.classList.remove("on"); }
+    });
+    document.querySelectorAll("[data-teen-disable]").forEach(b=> b.disabled = isTeen);
+
+    if(isTeen){
+      locationOn = false;
+      statusPill.classList.add("off");
+      statusText.textContent = "Off — location tracking disabled for teen accounts";
+      renderRecommendations();
+    }
+  }
+
+  document.querySelectorAll("[data-persona]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      persona = btn.dataset.persona;
+      personaLabel.textContent = "Demo: " + (persona === "teen" ? "Teen account" : "Adult account");
+      document.querySelectorAll("[data-persona]").forEach(b=>b.classList.remove("active"));
+      btn.classList.add("active");
+      applyPersona();
+      personaMenu.classList.remove("open");
+      toastText.textContent = persona === "teen"
+        ? "Viewing as: teen account (parent-managed)"
+        : "Viewing as: adult account";
+      toast.classList.add("show");
+      setTimeout(()=> toast.classList.remove("show"), 2600);
+    });
+  });
+
+  // Simple toggles (ads, sharing) — no modal, immediate + toast.
+  // Deliberately lower-friction than the location toggle: lower-stakes, easily reversible.
+  function wireSimpleToggle(id, onLabel, offLabel){
+    const el = document.getElementById(id);
+    el.addEventListener("click", ()=>{
+      if(el.disabled) return;
+      const nowOn = !el.classList.contains("on");
+      el.classList.toggle("on", nowOn);
+      toastText.textContent = nowOn ? onLabel : offLabel;
+      toast.classList.add("show");
+      setTimeout(()=> toast.classList.remove("show"), 2600);
+    });
+  }
+  const adsToggle = document.getElementById("adsToggle");
+  const sharingToggle = document.getElementById("sharingToggle");
+  wireSimpleToggle("adsToggle", "Personalized ads turned on", "Personalized ads turned off");
+  wireSimpleToggle("sharingToggle", "Third-party sharing turned on", "Third-party sharing turned off");
+
+  // ---------------- DATA RIGHTS ----------------
+  const requestListEl = document.getElementById("requestList");
+  let requests = [];
+
+  function renderRequests(){
+    requestListEl.innerHTML = requests.map(r=>`
+      <div class="request-item">
+        <div>
+          <div class="rtitle">${r.title}</div>
+          <div class="rdate">Submitted ${r.date}</div>
+        </div>
+        <span class="badge ${r.status}">${r.statusLabel}</span>
+      </div>`).join("");
+  }
+  function addRequest(title, status, statusLabel){
+    requests.unshift({ title, date:"just now", status, statusLabel });
+    renderRequests();
+  }
+
+  function wireModal(overlayId){
+    const overlay = document.getElementById(overlayId);
+    return {
+      open(){ overlay.classList.add("open"); requestAnimationFrame(()=> overlay.classList.add("show")); },
+      close(){ overlay.classList.remove("show"); setTimeout(()=> overlay.classList.remove("open"), 200); },
+      el: overlay
+    };
+  }
+
+  // Download
+  const downloadModal = wireModal("downloadOverlay");
+  document.getElementById("btnDownload").addEventListener("click", ()=> downloadModal.open());
+  document.getElementById("downloadCancel").addEventListener("click", ()=> downloadModal.close());
+  document.getElementById("downloadOverlay").addEventListener("click", e=>{ if(e.target.id==="downloadOverlay") downloadModal.close(); });
+  document.getElementById("downloadConfirm").addEventListener("click", ()=>{
+    downloadModal.close();
+    addRequest("Download your data", "processing", "Processing");
+    toastText.textContent = "Download requested — we'll email you within 30 days";
+    toast.classList.add("show");
+    setTimeout(()=> toast.classList.remove("show"), 3200);
+    setTimeout(()=>{
+      if(requests[0]) { requests[0].status = "completed"; requests[0].statusLabel = "Ready to download"; renderRequests(); }
+    }, 4000);
+  });
+
+  // Correct
+  const correctModal = wireModal("correctOverlay");
+  document.getElementById("btnCorrect").addEventListener("click", ()=> correctModal.open());
+  document.getElementById("correctCancel").addEventListener("click", ()=> correctModal.close());
+  document.getElementById("correctOverlay").addEventListener("click", e=>{ if(e.target.id==="correctOverlay") correctModal.close(); });
+  document.getElementById("correctConfirm").addEventListener("click", ()=>{
+    const field = document.getElementById("correctField").value || "Account details";
+    correctModal.close();
+    addRequest("Correct: " + field, "processing", "Processing");
+    toastText.textContent = "Correction request submitted";
+    toast.classList.add("show");
+    setTimeout(()=> toast.classList.remove("show"), 3200);
+  });
+
+  // Delete
+  const deleteModal = wireModal("deleteOverlay");
+  const deleteInput = document.getElementById("deleteConfirmInput");
+  const deleteConfirmBtn = document.getElementById("deleteConfirm");
+  document.getElementById("btnDelete").addEventListener("click", ()=>{ deleteInput.value=""; deleteConfirmBtn.disabled = true; deleteModal.open(); });
+  document.getElementById("deleteCancel").addEventListener("click", ()=> deleteModal.close());
+  document.getElementById("deleteOverlay").addEventListener("click", e=>{ if(e.target.id==="deleteOverlay") deleteModal.close(); });
+  deleteInput.addEventListener("input", ()=>{ deleteConfirmBtn.disabled = deleteInput.value.trim().toUpperCase() !== "DELETE"; });
+  deleteConfirmBtn.addEventListener("click", ()=>{
+    deleteModal.close();
+    addRequest("Delete account data", "scheduled", "Scheduled — 30 days");
+    toastText.textContent = "Deletion scheduled — you can cancel within 30 days";
+    toast.classList.add("show");
+    setTimeout(()=> toast.classList.remove("show"), 3200);
+  });
+
+  // seed one example request so the list isn't empty on first view
+  addRequest("Download your data", "completed", "Completed");
+
+  // Settings tabs (Privacy is the only functional tab in this prototype)
+  document.querySelectorAll(".settings-tab").forEach(tab=>{
+    tab.addEventListener("click", ()=>{
+      document.querySelectorAll(".settings-tab").forEach(t=>t.classList.remove("active"));
+      tab.classList.add("active");
+    });
+  });
+
+  // Toggle + modal flow
+  const toggle = document.getElementById("locationToggle");
+  const overlay = document.getElementById("modalOverlay");
+  const modalIcon = document.getElementById("modalIcon");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalList = document.getElementById("modalList");
+  const modalCancel = document.getElementById("modalCancel");
+  const modalConfirm = document.getElementById("modalConfirm");
+  const statusPill = document.getElementById("statusPill");
+  const statusText = document.getElementById("statusText");
+  const toast = document.getElementById("toast");
+  const toastText = document.getElementById("toastText");
+
+  let pendingState = null;
+
+  function openModal(turningOn){
+    pendingState = turningOn;
+    modalIcon.className = "modal-icon " + (turningOn ? "on" : "off");
+    if(turningOn){
+      modalTitle.textContent = "Turn on location-based recommendations?";
+      modalList.innerHTML = `
+        <li>Spotify will resume using your location to improve recommendations.</li>
+        <li>Local charts and region-specific recommendations will become available again.</li>
+        <li>Personalized recommendations may improve based on your location.</li>`;
+    } else {
+      modalTitle.textContent = "Turn off location-based recommendations?";
+      modalList.innerHTML = `
+        <li>Spotify will stop using your location data for recommendations.</li>
+        <li>Local charts and region-specific recommendations will no longer appear.</li>
+        <li>Recommendations will instead rely on global charts and your existing listening preferences.</li>
+        <li>Existing location-related recommendation data will be kept for 7 days, then permanently deleted.</li>`;
+    }
+    overlay.classList.add("open");
+    requestAnimationFrame(()=> overlay.classList.add("show"));
+  }
+  function closeModal(){
+    overlay.classList.remove("show");
+    setTimeout(()=> overlay.classList.remove("open"), 200);
+  }
+
+  toggle.addEventListener("click", ()=>{ if(toggle.disabled) return; openModal(!toggle.classList.contains("on")); });
+  modalCancel.addEventListener("click", closeModal);
+  overlay.addEventListener("click", (e)=>{ if(e.target===overlay) closeModal(); });
+
+  modalConfirm.addEventListener("click", ()=>{
+    locationOn = pendingState;
+    toggle.classList.toggle("on", locationOn);
+    toggle.setAttribute("aria-checked", String(locationOn));
+    statusPill.classList.toggle("off", !locationOn);
+    statusText.textContent = locationOn ? "On — using your location" : "Off — retaining prior data for 7 days, then deleting";
+    renderRecommendations();
+    closeModal();
+
+    toastText.textContent = locationOn
+      ? "Location-based recommendations turned on"
+      : "Location-based recommendations turned off";
+    toast.classList.add("show");
+    setTimeout(()=> toast.classList.remove("show"), 3200);
+  });
+})();
+</script>
+</body>
+</html>
